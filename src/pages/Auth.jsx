@@ -7,7 +7,7 @@ import { ThemeToggle } from '../components/ui';
 const Brand = () => (
   <>
     <div className="brand-row"><span className="sm">Leave Tracker</span><ThemeToggle /></div>
-    <img className="auth-logo" src="/logo.png" alt="TRUEHOCH Technologies" />
+    <img className="auth-logo" src="/logo.webp" alt="TRUEHOCH Technologies" />
   </>
 );
 

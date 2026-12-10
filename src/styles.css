@@ -43,6 +43,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb
 .shell { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
 .side { background: var(--side); color: var(--side-tx); border-right: 1px solid var(--side-bd); padding: 16px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
 .side .logo { padding: 4px 10px 16px; }
+.side-brand { padding: 4px 6px 14px; }
+.side-brand img { display: block; width: 150px; max-width: 100%; height: auto; background: #fff; border-radius: 8px; padding: 6px 8px; }
+.side-brand small { display: block; margin-top: 6px; padding-left: 4px; font-size: 11px; font-weight: 500; color: var(--side-logo-sm); }
 .side .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--side-grp); padding: 14px 10px 4px; }
 .side a { display: flex; align-items: center; gap: 10px; color: var(--side-tx); padding: 8px 10px; border-radius: 8px; font-size: 14px; }
 .side a:hover { background: var(--side-hv); color: var(--side-ac-tx); }
@@ -170,7 +173,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: var(--hd); }
 .auth .logo { color: var(--gr); font-size: 26px; margin-bottom: 4px; }
 .auth .logo small { color: var(--pr); }
 .auth h2 { font-size: 18px; margin: 14px 0 16px; }
-.auth-logo { display: block; width: 100%; max-width: 260px; height: auto; margin: 4px auto 0; border-radius: 8px; background: #fff; }
+.auth-logo { display: block; width: 210px; max-width: 70%; height: auto; margin: 6px auto 0; }
 
 /* ---------- misc ---------- */
 .clock { font-size: 34px; font-weight: 800; letter-spacing: 1px; }

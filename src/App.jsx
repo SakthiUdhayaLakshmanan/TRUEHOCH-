@@ -63,7 +63,7 @@ function Shell() {
   return (
     <div className="shell">
       <nav className={`side ${open ? 'open' : ''}`}>
-        <div className="logo">TRUEHOCH<small>Technologies · HR Portal</small></div>
+        <div className="side-brand"><img src="/logo.webp" alt="TRUEHOCH Technologies" /><small>HR Portal</small></div>
         {L('/', <Home size={18} />, 'Dashboard')}
         {L('/apply', <FilePen size={18} />, 'Apply Leave')}
         {L('/leave', <FolderOpen size={18} />, 'My Leave')}

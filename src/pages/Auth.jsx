@@ -4,7 +4,12 @@ import { supabase, rpc } from '../lib/supabase';
 import { useApp } from '../AppContext';
 import { ThemeToggle } from '../components/ui';
 
-const Brand = () => <div className="brand-row"><div className="logo">TRUEHOCH<small>Technologies · Leave Tracker</small></div><ThemeToggle /></div>;
+const Brand = () => (
+  <>
+    <div className="brand-row"><span className="sm">Leave Tracker</span><ThemeToggle /></div>
+    <img className="auth-logo" src="/logo.png" alt="TRUEHOCH Technologies" />
+  </>
+);
 
 export function Login() {
   const [email, setEmail] = useState('');

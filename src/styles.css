@@ -170,6 +170,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: var(--hd); }
 .auth .logo { color: var(--gr); font-size: 26px; margin-bottom: 4px; }
 .auth .logo small { color: var(--pr); }
 .auth h2 { font-size: 18px; margin: 14px 0 16px; }
+.auth-logo { display: block; width: 100%; max-width: 260px; height: auto; margin: 4px auto 0; border-radius: 8px; background: #fff; }
 
 /* ---------- misc ---------- */
 .clock { font-size: 34px; font-weight: 800; letter-spacing: 1px; }

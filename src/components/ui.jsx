@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { STATUS, initials, num } from '../lib/util';
 
 export function useLoad(fn, deps = []) {
@@ -138,4 +139,25 @@ export function useMonth(initial) {
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const nav = n => setYm(({ y, m }) => { const d = new Date(Date.UTC(y, m + n, 1)); return { y: d.getUTCFullYear(), m: d.getUTCMonth() }; });
   return [ym, nav, setYm];
+}
+
+const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
+const currentTheme = () => document.documentElement.dataset.theme || (systemDark() ? 'dark' : 'light');
+
+export function ThemeToggle() {
+  const [theme, setTheme] = useState(currentTheme);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const on = () => { if (!document.documentElement.dataset.theme) setTheme(systemDark() ? 'dark' : 'light'); };
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  const flip = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch { /* storage unavailable */ }
+    setTheme(next);
+  };
+  const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  return <button type="button" className="theme-btn" onClick={flip} aria-label={label} title={label}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>;
 }

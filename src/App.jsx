@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useApp } from './AppContext';
 import { supabase } from './lib/supabase';
-import { Avatar, Loading } from './components/ui';
+import { Avatar, Loading, ThemeToggle } from './components/ui';
 import { Login, ForgotPassword, SetPassword } from './pages/Auth';
 import Dashboard from './pages/Dashboard';
 import ApplyLeave from './pages/ApplyLeave';
@@ -21,6 +21,7 @@ import Holidays from './pages/admin/Holidays';
 import Balances from './pages/admin/Balances';
 import AttendanceAdmin from './pages/admin/AttendanceAdmin';
 import Settings from './pages/admin/Settings';
+import { Home, FilePen, FolderOpen, Repeat, Timer, CalendarDays, Users, CheckCircle2, BarChart3, UserCog, Scale, CalendarCheck, Tag, PartyPopper, Cog, Menu } from 'lucide-react';
 
 const TITLES = {
   '/': 'Dashboard', '/apply': 'Apply Leave', '/leave': 'My Leave', '/comp-off': 'Comp-Off', '/attendance': 'Attendance',
@@ -63,34 +64,35 @@ function Shell() {
     <div className="shell">
       <nav className={`side ${open ? 'open' : ''}`}>
         <div className="logo">TRUEHOCH<small>Technologies · HR Portal</small></div>
-        {L('/', '🏠', 'Dashboard')}
-        {L('/apply', '📝', 'Apply Leave')}
-        {L('/leave', '🗂️', 'My Leave')}
-        {L('/comp-off', '🔁', 'Comp-Off')}
-        {L('/attendance', '⏱️', 'Attendance')}
-        {L('/calendar', '📅', 'Leave Calendar')}
-        {L('/directory', '👥', 'Directory')}
+        {L('/', <Home size={18} />, 'Dashboard')}
+        {L('/apply', <FilePen size={18} />, 'Apply Leave')}
+        {L('/leave', <FolderOpen size={18} />, 'My Leave')}
+        {L('/comp-off', <Repeat size={18} />, 'Comp-Off')}
+        {L('/attendance', <Timer size={18} />, 'Attendance')}
+        {L('/calendar', <CalendarDays size={18} />, 'Leave Calendar')}
+        {L('/directory', <Users size={18} />, 'Directory')}
         {(isHR || isManager) && <div className="grp">Manage</div>}
-        {(isHR || isManager) && L('/approvals', '✅', 'Approvals', pending)}
-        {(isHR || isManager) && L('/reports', '📊', 'Reports')}
+        {(isHR || isManager) && L('/approvals', <CheckCircle2 size={18} />, 'Approvals', pending)}
+        {(isHR || isManager) && L('/reports', <BarChart3 size={18} />, 'Reports')}
         {isHR && <div className="grp">HR Admin</div>}
-        {isHR && L('/admin/employees', '🧑‍💼', 'Employees')}
-        {isHR && L('/admin/balances', '⚖️', 'Balances & Year-End')}
-        {isHR && L('/admin/attendance', '🗓️', 'Attendance Register')}
-        {isHR && L('/admin/leave-types', '🏷️', 'Leave Types')}
-        {isHR && L('/admin/holidays', '🎉', 'Holidays')}
-        {isHR && L('/admin/settings', '⚙️', 'Settings')}
+        {isHR && L('/admin/employees', <UserCog size={18} />, 'Employees')}
+        {isHR && L('/admin/balances', <Scale size={18} />, 'Balances & Year-End')}
+        {isHR && L('/admin/attendance', <CalendarCheck size={18} />, 'Attendance Register')}
+        {isHR && L('/admin/leave-types', <Tag size={18} />, 'Leave Types')}
+        {isHR && L('/admin/holidays', <PartyPopper size={18} />, 'Holidays')}
+        {isHR && L('/admin/settings', <Cog size={18} />, 'Settings')}
       </nav>
       <div className={`overlay ${open ? 'open' : ''}`} onClick={() => setOpen(false)} />
       <div>
         <header className="top">
-          <button className="menu-btn" onClick={() => setOpen(true)} aria-label="Menu">☰</button>
+          <button className="menu-btn" onClick={() => setOpen(true)} aria-label="Menu"><Menu size={20} /></button>
           <h1>{title}</h1>
           <div className="sp" />
           <NavLink to="/profile" className="userbox">
             <Avatar person={me} />
             <span className="nm">{me.full_name}<small>{isHR ? 'HR Admin' : isManager ? 'Manager' : me.designation || 'Employee'}</small></span>
           </NavLink>
+          <ThemeToggle />
           <button className="b-ln b-sm" onClick={() => supabase.auth.signOut()}>Logout</button>
         </header>
         <main>

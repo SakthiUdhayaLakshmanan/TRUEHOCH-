@@ -30,7 +30,7 @@ export default function CompOff() {
     try {
       const id = await rpc('request_comp_off', { p_date: f.date, p_days: +f.days, p_reason: f.reason.trim() });
       notify('comp_off', id);
-      toast('Comp-off request submitted ✔');
+      toast('Comp-off request submitted');
       setF({ date: '', days: '1', reason: '' });
       list.reload();
     } catch (e2) { setErr(e2.message); }

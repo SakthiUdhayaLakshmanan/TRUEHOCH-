@@ -5,6 +5,7 @@ import { fetchBalances, fetchCalendar } from '../lib/data';
 import { BalanceCard, Chip, Empty, Loading, Person, Stat, TypeTag, useLoad } from '../components/ui';
 import { currentFY, fmt, fmtDay, fmtLong, fyLabel, isPending, num, todayISO, toDate } from '../lib/util';
 import AttendanceWidget from '../components/AttendanceWidget';
+import { FilePen, CheckCircle2, Users, Hourglass, TreePalm, PartyPopper, Cake } from 'lucide-react';
 
 export default function Dashboard() {
   const { me, types, typeById, holidays, people, byId, isHR, isManager, settings } = useApp();
@@ -37,17 +38,17 @@ export default function Dashboard() {
           <p>{toDate(today).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} · {settings.company_name}</p>
         </div>
         <div className="row">
-          <Link to="/apply"><button className="b-ln" style={{ background: '#fff' }}>📝 Apply Leave</button></Link>
-          {(isHR || isManager) && <Link to="/approvals"><button className="b-am">✅ Approvals {pend.data ? `(${pend.data})` : ''}</button></Link>}
+          <Link to="/apply"><button className="b-ln" style={{ background: '#fff' }}><FilePen size={16} className="i" /> Apply Leave</button></Link>
+          {(isHR || isManager) && <Link to="/approvals"><button className="b-am"><CheckCircle2 size={16} className="i" /> Approvals {pend.data ? `(${pend.data})` : ''}</button></Link>}
         </div>
       </div>
 
       {isHR && (
         <div className="cards">
-          <Stat icon="👥" value={people.filter(p => p.is_active).length} label="Active employees" />
-          <Stat icon="⏳" color="#d97706" value={pend.data ?? '…'} label="Pending approvals" />
-          <Stat icon="🌴" color="#16a34a" value={approvedToday.length} label="On leave today" />
-          <Stat icon="🎉" color="#dc2626" value={upcoming[0] ? fmt(upcoming[0].date) : '-'} label={upcoming[0] ? `Next holiday · ${upcoming[0].name}` : 'No upcoming holidays'} />
+          <Stat icon={<Users size={22} />} value={people.filter(p => p.is_active).length} label="Active employees" />
+          <Stat icon={<Hourglass size={22} />} color="#d97706" value={pend.data ?? '…'} label="Pending approvals" />
+          <Stat icon={<TreePalm size={22} />} color="#16a34a" value={approvedToday.length} label="On leave today" />
+          <Stat icon={<PartyPopper size={22} />} color="#dc2626" value={upcoming[0] ? fmt(upcoming[0].date) : '-'} label={upcoming[0] ? `Next holiday · ${upcoming[0].name}` : 'No upcoming holidays'} />
         </div>
       )}
 
@@ -65,7 +66,7 @@ export default function Dashboard() {
       <div className="two">
         <div>
           <div className="card sec">
-            <div className="sec-h"><h3>🌴 On leave today</h3><Link to="/calendar" className="sm">Leave calendar →</Link></div>
+            <div className="sec-h"><h3><TreePalm size={16} className="i" /> On leave today</h3><Link to="/calendar" className="sm">Leave calendar →</Link></div>
             {onLeave.loading ? <Loading /> : approvedToday.length ? (
               <div className="tw"><table><tbody>
                 {approvedToday.map(r => (
@@ -76,7 +77,7 @@ export default function Dashboard() {
                   </tr>
                 ))}
               </tbody></table></div>
-            ) : <Empty>Everyone is available today 🎉</Empty>}
+            ) : <Empty>Everyone is available today</Empty>}
           </div>
 
           <div className="card sec">
@@ -100,7 +101,7 @@ export default function Dashboard() {
         <div>
           <AttendanceWidget />
           <div className="card sec">
-            <h3>🎉 Upcoming holidays</h3>
+            <h3><PartyPopper size={16} className="i" /> Upcoming holidays</h3>
             {upcoming.length ? upcoming.map(h => (
               <div key={h.date} className="row" style={{ padding: '8px 0', borderBottom: '1px solid var(--bd)' }}>
                 <b style={{ minWidth: 92 }}>{fmtLong(h.date)}</b><span className="sm">{fmtDay(h.date)}</span><span className="right">{h.name}</span>
@@ -109,7 +110,7 @@ export default function Dashboard() {
           </div>
           {(bdays.length > 0 || annivs.length > 0) && (
             <div className="card sec">
-              <h3>🎂 Celebrations this month</h3>
+              <h3><Cake size={16} className="i" /> Celebrations this month</h3>
               {bdays.map(p => <div key={'b' + p.id} style={{ padding: '6px 0' }}><Person person={p} sub={`Birthday · ${fmtLong('2000' + p.date_of_birth.slice(4)).replace(' 2000', '')}`} /></div>)}
               {annivs.map(p => <div key={'a' + p.id} style={{ padding: '6px 0' }}><Person person={p} sub={`${+today.slice(0, 4) - +p.date_of_joining.slice(0, 4)} year work anniversary`} /></div>)}
             </div>

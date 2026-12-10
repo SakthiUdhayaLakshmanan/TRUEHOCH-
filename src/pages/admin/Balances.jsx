@@ -22,7 +22,7 @@ export default function Balances() {
   async function closeYear() {
     const preview = activePeople.reduce((n, p) => n + cfTypes.filter(t => (m[p.id]?.[t.id]?.balance || 0) > 0).length, 0);
     if (!confirm(`Run year-end for FY ${fyLabel(fy)}?\n\nUnused balance of ${cfTypes.map(t => t.code).join(', ') || '(no carry-forward types)'} will be carried into FY ${fyLabel(fy + 1)} (capped at each type's maximum). About ${preview} balance(s) will be carried.\nOther leave types lapse automatically.\n\nYou can safely run this again – it replaces the previous carry-forward.`)) return;
-    try { const n = await rpc('close_fy', { p_fy: fy }); toast(`Year-end done: ${n} balance(s) carried forward to FY ${fyLabel(fy + 1)} ✔`); closures.reload(); bal.reload(); }
+    try { const n = await rpc('close_fy', { p_fy: fy }); toast(`Year-end done: ${n} balance(s) carried forward to FY ${fyLabel(fy + 1)}`); closures.reload(); bal.reload(); }
     catch (e) { toast(e.message, 'err'); }
   }
 
@@ -69,7 +69,7 @@ export default function Balances() {
         <button className="b-am" onClick={closeYear} disabled={!cfTypes.length}>Run year-end for FY {fyLabel(fy)} → FY {fyLabel(fy + 1)}</button>
       </div>
 
-      {adj && <AdjustModal init={adj} fy={fy} onClose={() => setAdj(null)} onSaved={() => { setAdj(null); bal.reload(); toast('Balance adjusted ✔'); }} />}
+      {adj && <AdjustModal init={adj} fy={fy} onClose={() => setAdj(null)} onSaved={() => { setAdj(null); bal.reload(); toast('Balance adjusted'); }} />}
       {hist && <HistoryModal {...hist} fy={fy} typeById={typeById} onClose={() => setHist(null)} />}
     </>
   );

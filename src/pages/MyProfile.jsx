@@ -16,7 +16,7 @@ export default function MyProfile() {
 
   async function saveInfo(photoUrl = me.photo_url) {
     setBusy(true);
-    try { await rpc('update_my_profile', { p_phone: phone, p_dob: dob || null, p_photo_url: photoUrl }); await reload(); toast('Profile updated ✔'); }
+    try { await rpc('update_my_profile', { p_phone: phone, p_dob: dob || null, p_photo_url: photoUrl }); await reload(); toast('Profile updated'); }
     catch (e) { toast(e.message, 'err'); }
     setBusy(false);
   }
@@ -42,7 +42,7 @@ export default function MyProfile() {
     const { error } = await supabase.auth.updateUser({ password: pw.p1 });
     if (error) return setPwErr(error.message);
     setPw({ p1: '', p2: '' });
-    toast('Password changed ✔');
+    toast('Password changed');
   }
 
   return (

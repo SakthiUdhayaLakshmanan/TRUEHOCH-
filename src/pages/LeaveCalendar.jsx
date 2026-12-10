@@ -3,6 +3,7 @@ import { useApp } from '../AppContext';
 import { fetchCalendar, coveringOn } from '../lib/data';
 import { Chip, Empty, Loading, MonthGrid, Person, TypeTag, useLoad, useMonth } from '../components/ui';
 import { dow, fmt, fmtLong, num, todayISO, ymd } from '../lib/util';
+import { PartyPopper } from 'lucide-react';
 
 export default function LeaveCalendar() {
   const { me, byId, typeById, holidays, weeklyOff, people, isHR } = useApp();
@@ -51,7 +52,7 @@ export default function LeaveCalendar() {
       </div>
       <div className="card">
         <h3 style={{ color: 'var(--pr)', fontSize: 16 }}>{fmtLong(sel)}</h3>
-        {hmap.get(sel) && <div className="alert info" style={{ marginTop: 8 }}>🎉 {hmap.get(sel)}</div>}
+        {hmap.get(sel) && <div className="alert info" style={{ marginTop: 8 }}><PartyPopper size={16} className="i" /> {hmap.get(sel)}</div>}
         {dayList.length ? dayList.map(r => (
           <div key={r.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--bd)' }}>
             <div className="row"><Person person={byId[r.employee_id]} sub={byId[r.employee_id]?.department} /><span className="right"><TypeTag type={typeById[r.leave_type_id]} /></span></div>

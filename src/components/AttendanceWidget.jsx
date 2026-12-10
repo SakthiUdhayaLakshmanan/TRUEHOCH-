@@ -18,7 +18,7 @@ export default function AttendanceWidget({ onChange }) {
     setBusy(true);
     try {
       await rpc(fn);
-      toast(fn === 'check_in' ? 'Checked in ✔' : 'Checked out ✔');
+      toast(fn === 'check_in' ? 'Checked in' : 'Checked out');
       rec.reload(); onChange?.();
     } catch (e) { toast(e.message, 'err'); }
     setBusy(false);

@@ -6,6 +6,7 @@ import { fetchBalances } from '../lib/data';
 import { Avatar, BalanceCard, Chip, Empty, Loading, Person, TypeTag, useLoad } from '../components/ui';
 import EmployeeForm from '../components/EmployeeForm';
 import { currentFY, fmt, fmtLong, fyLabel, fyOptions, num } from '../lib/util';
+import { Pencil } from 'lucide-react';
 
 export default function EmployeeProfile() {
   const { id } = useParams();
@@ -37,7 +38,7 @@ export default function EmployeeProfile() {
               {(canSee) && <><span>Date of birth</span><span>{fmtLong(p.date_of_birth)}</span></>}
             </div>
           </div>
-          {isHR && <button className="b-ln" onClick={() => setEdit(true)}>✏️ Edit</button>}
+          {isHR && <button className="b-ln" onClick={() => setEdit(true)}><Pencil size={16} className="i" /> Edit</button>}
         </div>
         {reports.length > 0 && (
           <div style={{ marginTop: 16 }}>

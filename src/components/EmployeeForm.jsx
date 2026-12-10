@@ -45,7 +45,7 @@ export default function EmployeeForm({ employee, onClose, onSaved }) {
         const { error } = await supabase.from('profiles').update(payload).eq('id', employee.id);
         if (error) throw new Error(error.message.includes('emp_code') ? 'This employee code is already used' : error.message);
         await reload();
-        toast('Employee updated ✔');
+        toast('Employee updated');
         onSaved?.(); onClose();
       }
     } catch (e2) { setErr(e2.message); }

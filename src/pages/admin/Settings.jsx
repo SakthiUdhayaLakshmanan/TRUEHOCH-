@@ -15,7 +15,7 @@ export default function Settings() {
     const { error } = await supabase.from('settings').update({ company_name: f.company_name.trim() || 'TRUEHOCH Technologies', hr_email: f.hr_email.trim() || null, weekly_off: f.weekly_off }).eq('id', 1);
     setBusy(false);
     if (error) return toast(error.message, 'err');
-    await reload(); toast('Settings saved ✔');
+    await reload(); toast('Settings saved');
   }
 
   return (

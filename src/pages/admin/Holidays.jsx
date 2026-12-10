@@ -18,7 +18,7 @@ export default function Holidays() {
     if (!d || !n.trim()) return toast('Enter date and holiday name', 'err');
     const { error } = await supabase.from('holidays').upsert({ date: d, name: n.trim() });
     if (error) return toast(error.message, 'err');
-    setD(''); setN(''); await reload(); toast('Holiday saved ✔');
+    setD(''); setN(''); await reload(); toast('Holiday saved');
   }
   async function del(h) {
     if (!confirm(`Remove ${h.name} (${fmt(h.date)})?`)) return;
@@ -42,7 +42,7 @@ export default function Holidays() {
       if (!up.length) throw new Error('No valid rows. Use columns "date" (YYYY-MM-DD or DD/MM/YYYY) and "name".');
       const { error } = await supabase.from('holidays').upsert(up);
       if (error) throw new Error(error.message);
-      await reload(); toast(`${up.length} holiday(s) imported ✔`);
+      await reload(); toast(`${up.length} holiday(s) imported`);
     } catch (e2) { toast(e2.message, 'err'); }
     e.target.value = '';
   }

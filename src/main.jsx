@@ -5,6 +5,9 @@ import './styles.css';
 import { configured } from './lib/supabase';
 import { AppProvider } from './AppContext';
 import App from './App';
+import { initResponsiveTables } from './lib/responsiveTables';
+
+initResponsiveTables();
 
 function NotConfigured() {
   return (

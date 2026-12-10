@@ -5,6 +5,7 @@ import { fetchBalances, fetchCalendar } from '../lib/data';
 import { Chip, Empty, Loading, Modal, Person, TypeTag, useLoad } from '../components/ui';
 import { ApprovalTrail } from '../components/ApprovalTrail';
 import { DAY_NAMES, dow, fmt, fmtLong, num, todayISO, addDays } from '../lib/util';
+import { AlertTriangle } from 'lucide-react';
 
 export default function Approvals() {
   const { me, isHR, byId, typeById, toast } = useApp();
@@ -67,7 +68,7 @@ export default function Approvals() {
                   <td>{actionable(r) ? <button className="b-pr b-sm" onClick={() => setSel({ kind: 'leave', r })}>Review</button> : <button className="b-ln b-sm" onClick={() => setSel({ kind: 'leave', r })}>View</button>}</td>
                 </tr>
               ))}
-              {!leave.length && <tr><td colSpan={8}><Empty>No pending leave requests 🎉</Empty></td></tr>}
+              {!leave.length && <tr><td colSpan={8}><Empty>No pending leave requests</Empty></td></tr>}
             </tbody>
           </table></div>
         ) : tab === 'comp' ? (
@@ -82,7 +83,7 @@ export default function Approvals() {
                   <td>{actionable(r) ? <button className="b-pr b-sm" onClick={() => setSel({ kind: 'comp_off', r })}>Review</button> : <button className="b-ln b-sm" onClick={() => setSel({ kind: 'comp_off', r })}>View</button>}</td>
                 </tr>
               ))}
-              {!comp.length && <tr><td colSpan={6}><Empty>No pending comp-off requests 🎉</Empty></td></tr>}
+              {!comp.length && <tr><td colSpan={6}><Empty>No pending comp-off requests</Empty></td></tr>}
             </tbody>
           </table></div>
         ) : done.loading ? <Loading /> : (
@@ -131,7 +132,7 @@ function Review({ sel, canAct, onClose, onDone, toast }) {
     try {
       const st = await rpc(isLeave ? 'decide_leave' : 'decide_comp_off', { p_id: r.id, p_approve: approve, p_remarks: rem });
       notify(kind, r.id);
-      toast(st === 'pending_hr' ? 'Approved – forwarded to HR' : st === 'approved' ? 'Approved ✔' : 'Rejected');
+      toast(st === 'pending_hr' ? 'Approved – forwarded to HR' : st === 'approved' ? 'Approved' : 'Rejected');
       onDone();
     } catch (e) { toast(e.message, 'err'); }
     setBusy(false);
@@ -163,7 +164,7 @@ function Review({ sel, canAct, onClose, onDone, toast }) {
       </div>
       {isLeave && !clash.loading && others.length > 0 && (
         <div className="alert warn" style={{ marginTop: 12 }}>
-          ⚠ {others.length} other employee(s) on approved leave in this period{team.length ? ` (${team.length} from the same team)` : ''}:{' '}
+          <AlertTriangle size={14} className="i" /> {others.length} other employee(s) on approved leave in this period{team.length ? ` (${team.length} from the same team)` : ''}:{' '}
           {others.map(c => byId[c.employee_id]?.full_name).join(', ')}
         </div>
       )}

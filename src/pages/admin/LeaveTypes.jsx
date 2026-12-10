@@ -53,7 +53,7 @@ export default function LeaveTypes() {
           </div>
         </div>
       )}
-      {edit && <TypeForm t={edit} onClose={() => setEdit(null)} onSaved={async () => { await reload(); setEdit(null); toast('Leave type saved ✔'); }} />}
+      {edit && <TypeForm t={edit} onClose={() => setEdit(null)} onSaved={async () => { await reload(); setEdit(null); toast('Leave type saved'); }} />}
     </>
   );
 }

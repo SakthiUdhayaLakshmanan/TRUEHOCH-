@@ -5,6 +5,7 @@ import { rpc, notify } from '../lib/supabase';
 import { fetchBalances, fetchMyRequests, dayLeaveClass } from '../lib/data';
 import { Empty, Loading, MonthGrid, useLoad, useMonth } from '../components/ui';
 import { countLeave, fmt, fmtLong, fyLabel, fyOf, isPending, num, todayISO } from '../lib/util';
+import { AlertTriangle } from 'lucide-react';
 
 export default function ApplyLeave() {
   const { me, types, holidays, weeklyOff, byId, toast } = useApp();
@@ -59,7 +60,7 @@ export default function ApplyLeave() {
     try {
       const id = await rpc('apply_leave', { p_type: f.type, p_from: f.from, p_to: f.to, p_half: !!(f.half && halfOk), p_session: f.half && halfOk ? f.session : null, p_reason: f.reason.trim() });
       notify('leave', id);
-      toast('Leave request submitted ✔');
+      toast('Leave request submitted');
       nav('/leave');
     } catch (e2) { setErr(e2.message); }
     setBusy(false);
@@ -124,7 +125,7 @@ export default function ApplyLeave() {
               <div><b style={{ fontSize: 20 }}>{calc.days}</b> leave day{calc.days === 1 ? '' : 's'} <span className="sm">({calc.cal} calendar day{calc.cal === 1 ? '' : 's'} · {fmtLong(f.from)}{f.to !== f.from ? ' – ' + fmtLong(f.to) : ''})</span></div>
               {calc.skip.length > 0 && <div className="sm">Not counted: {calc.skip.map(x => `${fmt(x[0]).slice(0, 5)} ${x[1]}`).join(', ')}</div>}
               {type && !type.unlimited && <div className="sm">Balance after this request: <b>{num(avail - calc.days)}</b> (FY {fyLabel(fy)})</div>}
-              {problems.map(p => <div key={p} style={{ color: 'var(--am)', fontSize: 13, marginTop: 4 }}>⚠ {p}</div>)}
+              {problems.map(p => <div key={p} style={{ color: 'var(--am)', fontSize: 13, marginTop: 4 }}><AlertTriangle size={14} className="i" /> {p}</div>)}
             </div>
           )}
 

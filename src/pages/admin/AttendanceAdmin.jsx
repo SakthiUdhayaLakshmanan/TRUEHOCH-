@@ -38,7 +38,7 @@ export default function AttendanceAdmin() {
     if (row.check_in && row.check_out && row.check_out < row.check_in) return toast('Check-out must be after check-in', 'err');
     const { error } = await supabase.from('attendance').upsert(row, { onConflict: 'employee_id,work_date' });
     if (error) return toast(error.message, 'err');
-    setEdit(null); data.reload(); toast('Attendance saved ✔');
+    setEdit(null); data.reload(); toast('Attendance saved');
   }
 
   return (
@@ -49,7 +49,7 @@ export default function AttendanceAdmin() {
           <input type="date" value={day} onChange={e => e.target.value && setDay(e.target.value)} style={{ width: 160 }} />
           <button className="b-ln" onClick={() => setDay(addDays(day, 1))}>›</button></div></div>
         <div><label>Employee</label><input placeholder="Search…" value={q} onChange={e => setQ(e.target.value)} /></div>
-        <div className="grow0 sm" style={{ paddingBottom: 10 }}>{fmtLong(day)} · {DAY_NAMES[dow(day)]} {hol ? `· 🎉 ${hol.name}` : off ? '· Weekly off' : ''}<br /><b>{present}</b> present of {list.length}</div>
+        <div className="grow0 sm" style={{ paddingBottom: 10 }}>{fmtLong(day)} · {DAY_NAMES[dow(day)]} {hol ? `· ${hol.name}` : off ? '· Weekly off' : ''}<br /><b>{present}</b> present of {list.length}</div>
       </div>
       <div className="card">
         {data.loading ? <Loading /> : (

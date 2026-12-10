@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase, rpc } from '../lib/supabase';
 import { useApp } from '../AppContext';
+import { ThemeToggle } from '../components/ui';
 
-const Brand = () => <div className="logo">TRUEHOCH<small>Technologies · Leave Tracker</small></div>;
+const Brand = () => <div className="brand-row"><div className="logo">TRUEHOCH<small>Technologies · Leave Tracker</small></div><ThemeToggle /></div>;
 
 export function Login() {
   const [email, setEmail] = useState('');

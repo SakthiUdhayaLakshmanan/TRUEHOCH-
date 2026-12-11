@@ -305,11 +305,16 @@ img, svg { max-width: 100%; }
 :root[data-theme=dark] .side .grp { color: #7fa3b5; }
 
 /* ---------- compact dashboard widgets ---------- */
-.cards.mini { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.bal-mini { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; }
-.bal-mini-n { font-weight: 600; font-size: 13px; }
-.bal-mini b { font-size: 22px; font-weight: 800; line-height: 1; }
-.bal-mini b.neg { color: var(--rd); }
+.cards.mini { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.bal-mini { padding: 12px 14px; }
+.bal-mini-n { font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+.bal-mini-v { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bal-mini-v div { display: flex; flex-direction: column; }
+.bal-mini-v b { font-size: 22px; font-weight: 800; line-height: 1.1; }
+.bal-mini-v b.neg { color: var(--rd); }
+.bal-mini-v span { font-size: 11px; color: var(--mu); text-transform: uppercase; letter-spacing: .4px; }
+table.fixed { table-layout: fixed; }
+table.fixed td, table.fixed th { overflow: hidden; text-overflow: ellipsis; }
 .att-mini { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
 .att-mini-t { display: flex; align-items: center; gap: 6px; font-size: 18px; }
 .att-mini-t .sm { margin-left: auto; font-size: 12px; font-weight: 400; }

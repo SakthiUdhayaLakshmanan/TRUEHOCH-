@@ -64,7 +64,7 @@ export default function Dashboard() {
           <div className="card sec">
             <div className="sec-h"><h3><TreePalm size={16} className="i" /> On leave today</h3><Link to="/calendar" className="sm">Leave calendar →</Link></div>
             {onLeave.loading ? <Loading /> : approvedToday.length ? (
-              <div className="tw"><table><tbody>
+              <div className="tw"><table className="fixed"><thead><tr><th style={{ width: '48%' }}>Employee</th><th style={{ width: '20%' }}>Type</th><th>Dates</th></tr></thead><tbody>
                 {approvedToday.map(r => (
                   <tr key={r.id}>
                     <td><Person person={byId[r.employee_id]} sub={byId[r.employee_id]?.designation} /></td>
@@ -79,7 +79,7 @@ export default function Dashboard() {
           {!isHR && <div className="card sec">
             <div className="sec-h"><h3>My recent requests</h3><Link to="/leave" className="sm">All requests →</Link></div>
             {mine.loading ? <Loading /> : (mine.data || []).length ? (
-              <div className="tw"><table><tbody>
+              <div className="tw"><table className="fixed"><thead><tr><th style={{ width: '22%' }}>Type</th><th>Dates</th><th style={{ width: '20%' }}>Days</th><th style={{ width: '26%' }}>Status</th></tr></thead><tbody>
                 {mine.data.map(r => (
                   <tr key={r.id}>
                     <td><TypeTag type={typeById[r.leave_type_id]} /></td>

@@ -85,8 +85,11 @@ export function BalanceCard({ type, b, compact }) {
   const avail = b ? num(b.balance - b.pending) : 0;
   if (compact) return (
     <div className="card bal bal-mini" style={{ '--c': type.color }}>
-      <span className="bal-mini-n">{type.name}</span>
-      <b className={avail < 0 && !type.unlimited ? 'neg' : ''}>{type.unlimited ? '∞' : avail}</b>
+      <div className="bal-mini-n">{type.name}</div>
+      <div className="bal-mini-v">
+        <div><b className={avail < 0 && !type.unlimited ? 'neg' : ''}>{type.unlimited ? '∞' : avail}</b><span>Balance</span></div>
+        <div><b>{num(b?.used || 0)}</b><span>Taken</span></div>
+      </div>
     </div>
   );
   return (

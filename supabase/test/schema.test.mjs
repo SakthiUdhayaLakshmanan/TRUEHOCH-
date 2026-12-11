@@ -21,15 +21,14 @@ await db.exec(schema);
 await db.exec(`grant usage on schema public to authenticated; grant select on all tables in schema public to authenticated;`);
 console.log('schema loaded');
 
-const U = { hr: '00000000-0000-0000-0000-00000000000a', m: '00000000-0000-0000-0000-00000000000b', e: '00000000-0000-0000-0000-00000000000c', f: '00000000-0000-0000-0000-00000000000d' };
+const U = { admin: '00000000-0000-0000-0000-00000000000a', m: '00000000-0000-0000-0000-00000000000b', e: '00000000-0000-0000-0000-00000000000c', f: '00000000-0000-0000-0000-00000000000d' };
 for (const [k, id] of Object.entries(U))
   await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [id, k + '@th.com', JSON.stringify({ full_name: k.toUpperCase(), must_change_password: true })]);
-await db.query(`update profiles set manager_id = $1 where id = $2`, [U.m, U.e]);
 const roles = (await db.query(`select email, role, must_change_password from profiles order by email`)).rows;
-ok(roles.find(r => r.email == 'hr@th.com').role == 'hr' && roles.filter(r => r.role == 'hr').length == 1, 'first user becomes HR, others employees');
+ok(roles.find(r => r.email == 'admin@th.com').role == 'admin' && roles.filter(r => r.role == 'admin').length == 1, 'first user becomes admin, others employees');
 ok(roles.every(r => r.must_change_password), 'must_change_password from metadata');
 const act = (await db.query(`select email, is_active from profiles order by email`)).rows;
-ok(act.find(r => r.email == 'hr@th.com').is_active && act.filter(r => r.is_active).length == 1, 'only first (bootstrap) user is active; others start locked');
+ok(act.find(r => r.email == 'admin@th.com').is_active && act.filter(r => r.is_active).length == 1, 'only first (bootstrap) user is active; others start locked');
 // a stray sign-up must see nothing
 await db.query(`insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000ff', 'stranger@x.com')`);
 await db.query(`select set_config('test.uid', '00000000-0000-0000-0000-0000000000ff', false)`);
@@ -37,7 +36,7 @@ await db.exec(`set role authenticated`);
 ok((await db.query(`select * from profiles`)).rows.length == 0, 'RLS: inactive / stray user cannot read the directory');
 ok((await db.query(`select * from leave_types`)).rows.length == 0, 'RLS: inactive user cannot read reference data');
 await db.exec(`reset role`);
-// HR API activates the accounts it creates
+// admin API activates the accounts it creates
 await db.query(`update profiles set is_active = true where email <> 'stranger@x.com'`);
 
 const as = async (who, sql, params = []) => {
@@ -72,18 +71,19 @@ ok(+(await db.query(`select count_leave_days('2026-12-21','2026-12-27') n`)).row
 // apply & approve
 const id1 = (await as('e', `select apply_leave($1,'2026-12-21','2026-12-25',false,null,'Trip') id`, [T.CL])).rows[0].id;
 let r = (await db.query(`select * from leave_requests where id=$1`, [id1])).rows[0];
-ok(r.status == 'pending_manager' && +r.days == 4 && r.fy == 2026, 'apply -> pending_manager, 4 days');
+ok(r.status == 'pending' && +r.days == 4 && r.fy == 2026, 'apply -> pending, 4 days');
 await err('e', `select apply_leave($1,'2026-12-24','2026-12-24',false,null,'x')`, [T.CL], 'already have a leave');
 await err('e', `select apply_leave($1,'2026-12-26','2026-12-27',false,null,'x')`, [T.CL], 'all weekly offs');
 await err('e', `select apply_leave($1,'2027-03-31','2027-04-01',false,null,'x')`, [T.CL], 'cannot cross 31 March');
 await err('e', `select apply_leave($1,'2027-01-04','2027-01-04',true,'first','x')`, [T.EL], 'does not allow half-day');
 await err('e', `select apply_leave($1,'2027-01-04','2027-01-04',false,null,'  ')`, [T.CL], 'enter a reason');
-await err('e', `select decide_leave($1,true,'')`, [id1], 'own request');
-await err('f', `select decide_leave($1,true,'')`, [id1], 'not allowed');
-ok((await as('m', `select decide_leave($1,true,'ok') s`, [id1])).rows[0].s == 'pending_hr', 'manager approve -> pending_hr');
-await err('m', `select decide_leave($1,true,'')`, [id1], 'not allowed');
-ok((await as('hr', `select decide_leave($1,true,'fine') s`, [id1])).rows[0].s == 'approved', 'HR approve -> approved');
-await err('hr', `select decide_leave($1,true,'')`, [id1], 'already been processed');
+await err('e', `select decide_leave($1,true,'')`, [id1], 'Only an admin');
+await err('f', `select decide_leave($1,true,'')`, [id1], 'Only an admin');
+await err('m', `select decide_leave($1,true,'')`, [id1], 'Only an admin');
+ok((await as('admin', `select decide_leave($1,true,'fine') s`, [id1])).rows[0].s == 'approved', 'admin approve -> approved (one step)');
+await err('admin', `select decide_leave($1,true,'')`, [id1], 'already been processed');
+await err('admin', `select apply_leave($1,'2027-03-01','2027-03-01',false,null,'x')`, [T.CL], 'Admins cannot apply');
+await err('admin', `select request_comp_off('2026-12-05',1,'x')`, [], 'Admins cannot request');
 
 let b = (await as('e', `select * from leave_balances(2026, $1) where leave_type_id=$2`, [U.e, T.CL])).rows[0];
 ok(+b.entitled == 12 && +b.used == 4 && +b.balance == 8, `CL balance 12-4=8 (${b.balance})`);
@@ -98,10 +98,10 @@ await err('e', `select apply_leave($1,'2027-01-04','2027-01-29',false,null,'Long
 const lop = (await as('e', `select apply_leave($1,'2027-01-04','2027-01-29',false,null,'Long') id`, [T.LOP])).rows[0].id;
 ok(!!lop, 'LOP has no balance limit');
 
-// no manager -> pending_hr ; HR overrides manager stage
+// reject by admin
 const idf = (await as('f', `select apply_leave($1,'2027-01-05','2027-01-05',false,null,'x') id`, [T.CL])).rows[0].id;
-ok((await db.query(`select status from leave_requests where id=$1`, [idf])).rows[0].status == 'pending_hr', 'no manager -> pending_hr');
-ok((await as('hr', `select decide_leave($1,false,'no') s`, [lop])).rows[0].s == 'rejected', 'HR can reject at manager stage');
+ok((await db.query(`select status from leave_requests where id=$1`, [idf])).rows[0].status == 'pending', 'new request is pending');
+ok((await as('admin', `select decide_leave($1,false,'no') s`, [lop])).rows[0].s == 'rejected', 'admin can reject');
 
 // cancel
 const idc = (await as('e', `select apply_leave($1,'2027-02-01','2027-02-01',false,null,'x') id`, [T.CL])).rows[0].id;
@@ -113,8 +113,8 @@ ok((await db.query(`select status from leave_requests where id=$1`, [idc])).rows
 await err('e', `select request_comp_off('2026-12-07',1,'x')`, [], 'weekly off or holiday');
 await err('e', `select request_comp_off('2027-01-02',1,'x')`, [], 'today or earlier');
 const co = (await as('e', `select request_comp_off('2026-12-05',1,'Release') id`)).rows[0].id;
-await as('m', `select decide_comp_off($1,true,'')`, [co]);
-ok((await as('hr', `select decide_comp_off($1,true,'') s`, [co])).rows[0].s == 'approved', 'comp-off approved');
+await err('m', `select decide_comp_off($1,true,'')`, [co], 'Only an admin');
+ok((await as('admin', `select decide_comp_off($1,true,'') s`, [co])).rows[0].s == 'approved', 'comp-off approved');
 b = (await as('e', `select * from leave_balances(2026, $1) where leave_type_id=$2`, [U.e, T.CO])).rows[0];
 ok(+b.balance == 1, 'comp-off balance credited 1');
 
@@ -122,21 +122,23 @@ ok(+b.balance == 1, 'comp-off balance credited 1');
 const calF = (await as('f', `select * from leave_calendar('2026-12-01','2027-01-31')`)).rows;
 ok(calF.every(x => x.status == 'approved' || x.employee_id == U.f), 'colleague sees only approved leave of others');
 const calM = (await as('m', `select * from leave_calendar('2026-12-01','2027-01-31')`)).rows;
-ok(calM.some(x => x.status == 'pending_manager'), 'manager sees team pending');
+ok(!calM.some(x => x.status == 'pending' && x.employee_id != U.m), 'employee does not see colleagues pending requests');
+const calA = (await as('admin', `select * from leave_calendar('2026-12-01','2027-01-31')`)).rows;
+ok(calA.some(x => x.status == 'pending'), 'admin sees pending requests');
 
 // balances visibility
 ok((await as('f', `select * from leave_balances(2026)`)).rows.every(x => x.employee_id == U.f), 'employee sees own balances only');
-ok(new Set((await as('m', `select * from leave_balances(2026)`)).rows.map(x => x.employee_id)).size == 2, 'manager sees self + report');
-ok(new Set((await as('hr', `select * from leave_balances(2026)`)).rows.map(x => x.employee_id)).size == 5, 'HR sees all (incl. inactive)');
+ok(new Set((await as('m', `select * from leave_balances(2026)`)).rows.map(x => x.employee_id)).size == 1, 'employee sees only self');
+ok(new Set((await as('admin', `select * from leave_balances(2026)`)).rows.map(x => x.employee_id)).size == 5, 'admin sees all (incl. inactive)');
 
 // year end
-await err('e', `select close_fy(2026)`, [], 'Only HR');
+await err('e', `select close_fy(2026)`, [], 'Only an admin');
 await db.query(`insert into leave_ledger (employee_id, leave_type_id, fy, kind, days) values ($1,$2,2026,'opening',25)`, [U.e, T.EL]);
-const n = (await as('hr', `select close_fy(2026) n`)).rows[0].n;
+const n = (await as('admin', `select close_fy(2026) n`)).rows[0].n;
 const cf = (await db.query(`select days from leave_ledger where fy=2027 and kind='carry_forward' and employee_id=$1`, [U.e])).rows;
-ok(n == 4 && cf.length == 1 && +cf[0].days == 30, `carry forward capped at 30 (rows=${n}, e=${cf[0]?.days})`);
-await as('hr', `select close_fy(2026)`);
-ok((await db.query(`select count(*)::int c from leave_ledger where fy=2027 and kind='carry_forward'`)).rows[0].c == 4, 'close_fy re-run is idempotent');
+ok(n == 3 && cf.length == 1 && +cf[0].days == 30, `carry forward capped at 30 (rows=${n}, e=${cf[0]?.days})`);
+await as('admin', `select close_fy(2026)`);
+ok((await db.query(`select count(*)::int c from leave_ledger where fy=2027 and kind='carry_forward'`)).rows[0].c == 3, 'close_fy re-run is idempotent');
 
 // attendance
 await as('e', `select check_in()`);
@@ -151,8 +153,8 @@ await db.exec(`set role authenticated`);
 const vis = (await db.query(`select employee_id from leave_requests`)).rows;
 ok(vis.length > 0 && vis.every(x => x.employee_id == U.f), 'RLS: employee reads only own requests');
 ok((await db.query(`select * from attendance`)).rows.length == 0, 'RLS: cannot read others attendance');
-await db.query(`select set_config('test.uid', $1, false)`, [U.m]);
-ok((await db.query(`select distinct employee_id from leave_requests`)).rows.length == 1, 'RLS: manager reads report requests');
+await db.query(`select set_config('test.uid', $1, false)`, [U.admin]);
+ok((await db.query(`select distinct employee_id from leave_requests`)).rows.length > 1, 'RLS: admin reads everyone\'s requests');
 await db.exec(`reset role`);
 
 console.log(`\n${pass} passed, ${fail} failed`);

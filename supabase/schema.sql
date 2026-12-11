@@ -5,8 +5,8 @@
 -- =====================================================================
 
 -- ---------- Types ----------------------------------------------------
-create type public.app_role   as enum ('employee', 'hr');
-create type public.req_status as enum ('pending_manager', 'pending_hr', 'approved', 'rejected', 'cancelled');
+create type public.app_role   as enum ('employee', 'admin');
+create type public.req_status as enum ('pending', 'approved', 'rejected', 'cancelled');
 create type public.ledger_kind as enum ('opening', 'carry_forward', 'comp_off', 'adjustment');
 
 -- ---------- Settings (single row) -------------------------------------
@@ -15,7 +15,7 @@ create table public.settings (
   company_name  text  not null default 'TRUEHOCH Technologies',
   weekly_off    int[] not null default '{0,6}',          -- 0 = Sunday … 6 = Saturday
   timezone      text  not null default 'Asia/Kolkata',
-  hr_email      text                                      -- optional shared HR mailbox for notifications
+  admin_email   text                                      -- optional shared admin mailbox for notifications
 );
 insert into public.settings default values;
 
@@ -26,7 +26,6 @@ create table public.profiles (
   full_name             text not null,
   email                 text not null unique,
   role                  public.app_role not null default 'employee',
-  manager_id            uuid references public.profiles (id) on delete set null,
   department            text,
   designation           text,
   phone                 text,
@@ -35,12 +34,10 @@ create table public.profiles (
   photo_url             text,
   is_active             boolean not null default true,
   must_change_password  boolean not null default false,
-  created_at            timestamptz not null default now(),
-  check (manager_id is null or manager_id <> id)
+  created_at            timestamptz not null default now()
 );
-create index on public.profiles (manager_id);
 
--- ---------- Leave types (configured by HR) ----------------------------
+-- ---------- Leave types (configured by admin) ----------------------------
 create table public.leave_types (
   id                 uuid primary key default gen_random_uuid(),
   code               text not null unique,                -- e.g. CL, SL, EL, CO, LOP
@@ -94,12 +91,9 @@ create table public.leave_requests (
   fy               int  not null,
   reason           text not null,
   status           public.req_status not null,
-  manager_id       uuid references public.profiles (id) on delete set null,
-  manager_remarks  text,
-  manager_at       timestamptz,
-  hr_id            uuid references public.profiles (id) on delete set null,
-  hr_remarks       text,
-  hr_at            timestamptz,
+  decided_by       uuid references public.profiles (id) on delete set null,   -- the admin who approved / rejected
+  remarks          text,
+  decided_at       timestamptz,
   cancelled_at     timestamptz,
   created_at       timestamptz not null default now(),
   check (to_date >= from_date)
@@ -116,12 +110,9 @@ create table public.comp_off_requests (
   days             numeric(3,1) not null check (days in (0.5, 1)),
   reason           text not null,
   status           public.req_status not null,
-  manager_id       uuid references public.profiles (id) on delete set null,
-  manager_remarks  text,
-  manager_at       timestamptz,
-  hr_id            uuid references public.profiles (id) on delete set null,
-  hr_remarks       text,
-  hr_at            timestamptz,
+  decided_by       uuid references public.profiles (id) on delete set null,   -- the admin who approved / rejected
+  remarks          text,
+  decided_at       timestamptz,
   created_at       timestamptz not null default now()
 );
 create index on public.comp_off_requests (employee_id);
@@ -148,15 +139,10 @@ create table public.fy_closures (
 -- =====================================================================
 --  Helper functions
 -- =====================================================================
-create or replace function public.is_hr() returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from profiles where id = auth.uid() and role = 'hr' and is_active);
-$$;
-
-create or replace function public.is_manager_of(emp uuid) returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from profiles where id = emp and manager_id = auth.uid());
-$$;
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $
+  select exists (select 1 from profiles where id = auth.uid() and role = 'admin' and is_active);
+$;
 
 create or replace function public.is_active_user() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -165,7 +151,7 @@ $$;
 
 create or replace function public.can_view(emp uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select public.is_active_user() and (emp = auth.uid() or public.is_hr() or public.is_manager_of(emp));
+  select public.is_active_user() and (emp = auth.uid() or public.is_admin());
 $$;
 
 create or replace function public.fy_of(d date) returns int
@@ -226,10 +212,10 @@ end $$;
 
 -- =====================================================================
 --  New auth user → profile.
---  The very first user becomes an active HR Admin (bootstrap).
---  Everyone else starts INACTIVE: accounts created by HR through the app's server
+--  The very first user becomes an active Admin (bootstrap).
+--  Everyone else starts INACTIVE: accounts created by an admin through the app's server
 --  API are activated immediately; accounts made any other way (e.g. a public
---  sign-up) stay locked until HR activates them.
+--  sign-up) stay locked until an admin activates them.
 -- =====================================================================
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -240,7 +226,7 @@ begin
     lower(new.email),
     coalesce(nullif(new.raw_user_meta_data ->> 'full_name', ''), split_part(new.email, '@', 1)),
     nullif(new.raw_user_meta_data ->> 'emp_code', ''),
-    case when exists (select 1 from public.profiles where role = 'hr') then 'employee' else 'hr' end::public.app_role,
+    case when exists (select 1 from public.profiles where role = 'admin') then 'employee' else 'admin' end::public.app_role,
     not exists (select 1 from public.profiles),
     coalesce((new.raw_user_meta_data ->> 'must_change_password')::boolean, false)
   )
@@ -274,7 +260,7 @@ language sql stable security definer set search_path = public as $$
                 where r.employee_id = e.id and r.leave_type_id = lt.id and r.fy = p_fy and r.status = 'approved'), 0) as used,
       coalesce((select sum(r.days) from leave_requests r
                 where r.employee_id = e.id and r.leave_type_id = lt.id and r.fy = p_fy
-                  and r.status in ('pending_manager', 'pending_hr')), 0) as pending
+                  and r.status = 'pending'), 0) as pending
     from emps e cross join leave_types lt
     where lt.active
   )
@@ -302,6 +288,7 @@ begin
   if not found then raise exception 'Not allowed'; end if;
   select * into lt from leave_types where id = p_type and active;
   if not found then raise exception 'Please choose a valid leave type'; end if;
+  if me.role = 'admin' then raise exception 'Admins cannot apply for leave'; end if;
   if p_from is null or p_to is null or p_to < p_from then raise exception 'Please select valid From and To dates'; end if;
   if public.fy_of(p_from) <> public.fy_of(p_to) then
     raise exception 'Leave cannot cross 31 March. Please apply separately for each financial year.';
@@ -320,7 +307,7 @@ begin
 
   if exists (
     select 1 from leave_requests r
-    where r.employee_id = me.id and r.status in ('pending_manager', 'pending_hr', 'approved')
+    where r.employee_id = me.id and r.status in ('pending', 'approved')
       and r.from_date <= p_to and r.to_date >= p_from
       and not (coalesce(p_half, false) and r.half_day and r.half_session <> p_session)
   ) then
@@ -336,8 +323,7 @@ begin
     end if;
   end if;
 
-  st := case when exists (select 1 from profiles m where m.id = me.manager_id and m.is_active)
-             then 'pending_manager' else 'pending_hr' end;
+  st := 'pending';
 
   insert into leave_requests (employee_id, leave_type_id, from_date, to_date, half_day, half_session, days, fy, reason, status)
   values (me.id, lt.id, p_from, p_to, coalesce(p_half, false),
@@ -351,27 +337,16 @@ returns req_status
 language plpgsql security definer set search_path = public as $$
 declare
   r    leave_requests;
-  hr   boolean := public.is_hr();
   rem  text := nullif(trim(coalesce(p_remarks, '')), '');
   ns   req_status;
 begin
   select * into r from leave_requests where id = p_id for update;
   if not found then raise exception 'Request not found'; end if;
-  if r.employee_id = auth.uid() then raise exception 'You cannot approve your own request'; end if;
+  if not public.is_admin() then raise exception 'Only an admin can approve or reject requests'; end if;
+  if r.status <> 'pending' then raise exception 'This request has already been processed'; end if;
 
-  if r.status = 'pending_manager' and public.is_manager_of(r.employee_id) then
-    ns := case when not p_approve then 'rejected' when hr then 'approved' else 'pending_hr' end;
-    update leave_requests set status = ns, manager_id = auth.uid(), manager_remarks = rem, manager_at = now(),
-      hr_id = case when hr and p_approve then auth.uid() end, hr_at = case when hr and p_approve then now() end
-    where id = p_id;
-  elsif r.status in ('pending_manager', 'pending_hr') and hr then
-    ns := case when p_approve then 'approved' else 'rejected' end;
-    update leave_requests set status = ns, hr_id = auth.uid(), hr_remarks = rem, hr_at = now() where id = p_id;
-  elsif r.status in ('pending_manager', 'pending_hr') then
-    raise exception 'You are not allowed to act on this request';
-  else
-    raise exception 'This request has already been processed';
-  end if;
+  ns := case when p_approve then 'approved' else 'rejected' end;
+  update leave_requests set status = ns, decided_by = auth.uid(), remarks = rem, decided_at = now() where id = p_id;
   return ns;
 end $$;
 
@@ -382,10 +357,10 @@ begin
   select * into r from leave_requests where id = p_id for update;
   if not found then raise exception 'Request not found'; end if;
   if r.employee_id = auth.uid() then
-    if not (r.status in ('pending_manager', 'pending_hr') or (r.status = 'approved' and r.from_date > public.today_local())) then
+    if not (r.status = 'pending' or (r.status = 'approved' and r.from_date > public.today_local())) then
       raise exception 'Only pending requests or future approved leave can be cancelled';
     end if;
-  elsif public.is_hr() then
+  elsif public.is_admin() then
     if r.status in ('rejected', 'cancelled') then raise exception 'This request is already closed'; end if;
   else
     raise exception 'Not allowed';
@@ -402,19 +377,19 @@ declare me profiles; new_id bigint; st req_status;
 begin
   select * into me from profiles where id = auth.uid() and is_active;
   if not found then raise exception 'Not allowed'; end if;
+  if me.role = 'admin' then raise exception 'Admins cannot request comp-off'; end if;
   if not exists (select 1 from leave_types where is_comp_off and active) then
-    raise exception 'HR has not set up a Comp-Off leave type yet';
+    raise exception 'An admin has not set up a Comp-Off leave type yet';
   end if;
   if p_date is null or p_date > public.today_local() then raise exception 'Choose the date you worked (today or earlier)'; end if;
   if public.is_working_day(p_date) then raise exception 'Comp-off can be requested only for a weekly off or holiday you worked on'; end if;
   if p_days not in (0.5, 1) then raise exception 'Days must be 0.5 or 1'; end if;
   if coalesce(trim(p_reason), '') = '' then raise exception 'Please enter a reason'; end if;
   if exists (select 1 from comp_off_requests where employee_id = me.id and work_date = p_date
-             and status in ('pending_manager', 'pending_hr', 'approved')) then
+             and status in ('pending', 'approved')) then
     raise exception 'You already have a comp-off request for this date';
   end if;
-  st := case when exists (select 1 from profiles m where m.id = me.manager_id and m.is_active)
-             then 'pending_manager' else 'pending_hr' end;
+  st := 'pending';
   insert into comp_off_requests (employee_id, work_date, days, reason, status)
   values (me.id, p_date, p_days, trim(p_reason), st) returning id into new_id;
   return new_id;
@@ -425,28 +400,17 @@ returns req_status
 language plpgsql security definer set search_path = public as $$
 declare
   r    comp_off_requests;
-  hr   boolean := public.is_hr();
   rem  text := nullif(trim(coalesce(p_remarks, '')), '');
   ns   req_status;
   co   uuid;
 begin
   select * into r from comp_off_requests where id = p_id for update;
   if not found then raise exception 'Request not found'; end if;
-  if r.employee_id = auth.uid() then raise exception 'You cannot approve your own request'; end if;
+  if not public.is_admin() then raise exception 'Only an admin can approve or reject requests'; end if;
+  if r.status <> 'pending' then raise exception 'This request has already been processed'; end if;
 
-  if r.status = 'pending_manager' and public.is_manager_of(r.employee_id) then
-    ns := case when not p_approve then 'rejected' when hr then 'approved' else 'pending_hr' end;
-    update comp_off_requests set status = ns, manager_id = auth.uid(), manager_remarks = rem, manager_at = now(),
-      hr_id = case when hr and p_approve then auth.uid() end, hr_at = case when hr and p_approve then now() end
-    where id = p_id;
-  elsif r.status in ('pending_manager', 'pending_hr') and hr then
-    ns := case when p_approve then 'approved' else 'rejected' end;
-    update comp_off_requests set status = ns, hr_id = auth.uid(), hr_remarks = rem, hr_at = now() where id = p_id;
-  elsif r.status in ('pending_manager', 'pending_hr') then
-    raise exception 'You are not allowed to act on this request';
-  else
-    raise exception 'This request has already been processed';
-  end if;
+  ns := case when p_approve then 'approved' else 'rejected' end;
+  update comp_off_requests set status = ns, decided_by = auth.uid(), remarks = rem, decided_at = now() where id = p_id;
 
   if ns = 'approved' then
     select id into co from leave_types where is_comp_off and active limit 1;
@@ -464,7 +428,7 @@ declare r comp_off_requests;
 begin
   select * into r from comp_off_requests where id = p_id for update;
   if not found or r.employee_id <> auth.uid() then raise exception 'Not allowed'; end if;
-  if r.status not in ('pending_manager', 'pending_hr') then raise exception 'Only pending requests can be cancelled'; end if;
+  if r.status <> 'pending' then raise exception 'Only pending requests can be cancelled'; end if;
   update comp_off_requests set status = 'cancelled' where id = p_id;
 end $$;
 
@@ -484,7 +448,7 @@ language sql stable security definer set search_path = public as $$
   where public.is_active_user()
     and r.from_date <= p_to and r.to_date >= p_from
     and (r.status = 'approved'
-         or (r.status in ('pending_manager', 'pending_hr') and public.can_view(r.employee_id)))
+         or (r.status = 'pending' and public.can_view(r.employee_id)))
   order by r.from_date;
 $$;
 
@@ -536,7 +500,7 @@ create or replace function public.close_fy(p_fy int) returns int
 language plpgsql security definer set search_path = public as $$
 declare n int := 0; rec record;
 begin
-  if not public.is_hr() then raise exception 'Only HR can close a financial year'; end if;
+  if not public.is_admin() then raise exception 'Only an admin can close a financial year'; end if;
   delete from leave_ledger where fy = p_fy + 1 and kind = 'carry_forward';
   for rec in
     select b.employee_id, b.leave_type_id,
@@ -544,7 +508,7 @@ begin
     from public.leave_balances(p_fy) b
     join leave_types t on t.id = b.leave_type_id
     join profiles p on p.id = b.employee_id
-    where t.carry_forward and not t.unlimited and p.is_active
+    where t.carry_forward and not t.unlimited and p.is_active and p.role <> 'admin'
   loop
     if rec.cf > 0 then
       insert into leave_ledger (employee_id, leave_type_id, fy, kind, days, note)
@@ -571,26 +535,26 @@ alter table public.comp_off_requests enable row level security;
 alter table public.attendance        enable row level security;
 alter table public.fy_closures       enable row level security;
 
--- reference data: everyone signed in can read, HR can change
+-- reference data: everyone signed in can read, admin can change
 create policy "read settings"    on public.settings    for select to authenticated using (public.is_active_user());
-create policy "hr settings"      on public.settings    for update to authenticated using (public.is_hr()) with check (public.is_hr());
+create policy "admin settings"      on public.settings    for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "read types"       on public.leave_types for select to authenticated using (public.is_active_user());
-create policy "hr types"         on public.leave_types for all    to authenticated using (public.is_hr()) with check (public.is_hr());
+create policy "admin types"         on public.leave_types for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "read holidays"    on public.holidays    for select to authenticated using (public.is_active_user());
-create policy "hr holidays"      on public.holidays    for all    to authenticated using (public.is_hr()) with check (public.is_hr());
+create policy "admin holidays"      on public.holidays    for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "read closures"    on public.fy_closures for select to authenticated using (public.is_active_user());
 
--- employee directory: everyone signed in can read; only HR edits (accounts are created by the server API)
+-- employee directory: everyone signed in can read; only admin edits (accounts are created by the server API)
 create policy "read profiles"    on public.profiles for select to authenticated using (public.is_active_user());
-create policy "hr profiles"      on public.profiles for update to authenticated using (public.is_hr()) with check (public.is_hr());
+create policy "admin profiles"      on public.profiles for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- personal data: self, reporting manager, HR
+-- personal data: self, admin
 create policy "view ledger"      on public.leave_ledger      for select to authenticated using (public.can_view(employee_id));
-create policy "hr ledger"        on public.leave_ledger      for all    to authenticated using (public.is_hr()) with check (public.is_hr());
+create policy "admin ledger"        on public.leave_ledger      for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "view leave"       on public.leave_requests    for select to authenticated using (public.can_view(employee_id));
 create policy "view comp-off"    on public.comp_off_requests for select to authenticated using (public.can_view(employee_id));
 create policy "view attendance"  on public.attendance        for select to authenticated using (public.can_view(employee_id));
-create policy "hr attendance"    on public.attendance        for all    to authenticated using (public.is_hr()) with check (public.is_hr());
+create policy "admin attendance"    on public.attendance        for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 -- (leave / comp-off requests are only written through the functions above)
 
 -- =====================================================================

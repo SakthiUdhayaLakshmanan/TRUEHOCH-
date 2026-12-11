@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom';
 import { useApp } from '../AppContext';
 import { supabase, must } from '../lib/supabase';
 import { fetchBalances, fetchCalendar } from '../lib/data';
-import { BalanceCard, Chip, Empty, Loading, Person, Stat, TypeTag, useLoad } from '../components/ui';
+import { Chip, Empty, Loading, Person, Stat, TypeTag, useLoad } from '../components/ui';
 import { currentFY, fmt, fmtDay, fmtLong, fyLabel, isPending, num, todayISO, toDate } from '../lib/util';
 import AttendanceWidget from '../components/AttendanceWidget';
-import { Users, Hourglass, TreePalm, PartyPopper, Cake } from 'lucide-react';
+import { Wallet, CalendarCheck, Users, Hourglass, TreePalm, PartyPopper, Cake } from 'lucide-react';
 
 export default function Dashboard() {
   const { me, types, typeById, holidays, people, byId, isHR, isManager, settings } = useApp();
@@ -53,8 +53,16 @@ export default function Dashboard() {
         {bal.loading ? <Loading /> : types.length === 0 ? (
           <div className="card"><Empty>{isHR ? <>No leave types yet. <Link to="/admin/leave-types">Set up leave types</Link> to get started.</> : 'HR has not set up leave types yet.'}</Empty></div>
         ) : (
-          <div className="cards mini">
-            {types.map(t => <BalanceCard compact key={t.id} type={t} b={(bal.data || []).find(b => b.leave_type_id === t.id)} />)}
+          <div className="cards">
+            {types.flatMap(t => {
+              const b = (bal.data || []).find(x => x.leave_type_id === t.id);
+              const avail = b ? num(b.balance - b.pending) : 0;
+              const pre = types.length > 1 ? t.name + ' · ' : '';
+              return [
+                <Stat key={t.id + 'b'} icon={<Wallet size={22} />} color={avail < 0 ? '#dc2626' : '#16a34a'} value={t.unlimited ? '∞' : avail} label={pre + 'Balance'} />,
+                <Stat key={t.id + 't'} icon={<CalendarCheck size={22} />} color={t.color} value={num(b?.used || 0)} label={pre + 'Taken'} />,
+              ];
+            })}
           </div>
         )}
       </div>}

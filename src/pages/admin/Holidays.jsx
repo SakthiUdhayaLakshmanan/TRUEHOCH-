@@ -7,7 +7,10 @@ import { DAY_NAMES, dow, fmt, todayISO } from '../../lib/util';
 
 export default function Holidays() {
   const { holidays, weeklyOff, reload, toast } = useApp();
-  const [year, setYear] = useState(+todayISO().slice(0, 4));
+  const t0 = todayISO();
+  const [cur, setCur] = useState({ y: +t0.slice(0, 4), m: +t0.slice(5, 7) - 1 });
+  const year = cur.y;
+  const go = delta => setCur(c => { const x = c.y * 12 + c.m + delta; return { y: Math.floor(x / 12), m: x % 12 }; });
   const [d, setD] = useState('');
   const [n, setN] = useState('');
   const hmap = new Map(holidays.map(x => [x.date, x.name]));
@@ -47,7 +50,6 @@ export default function Holidays() {
     e.target.value = '';
   }
 
-  const years = [-1, 0, 1, 2, 3].map(o => +todayISO().slice(0, 4) + o);
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const iso = (m, day) => `${year}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
@@ -55,23 +57,26 @@ export default function Holidays() {
     <>
       <div className="card sec">
         <div className="sec-h">
-          <h3>Holiday calendar {year}</h3>
+          <h3>Holiday calendar</h3>
           <div className="row">
-            <button className="b-ln b-sm" onClick={() => setYear(year - 1)} aria-label="Previous year">‹</button>
-            <select value={year} onChange={e => setYear(+e.target.value)} style={{ width: 'auto' }}>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
-            <button className="b-ln b-sm" onClick={() => setYear(year + 1)} aria-label="Next year">›</button>
-            <button className="b-ln b-sm" onClick={() => downloadExcel(`Holidays-${year}`, [{ name: 'Holidays', rows: list.map(x => ({ date: x.date, day: DAY_NAMES[dow(x.date)], name: x.name })) }])}>⬇ Excel</button>
+            <button className="b-ln b-sm" onClick={() => setCur({ y: +t0.slice(0, 4), m: +t0.slice(5, 7) - 1 })}>Today</button>
+            <button className="b-ln b-sm" onClick={() => downloadExcel(`Holidays-${year}`, [{ name: 'Holidays', rows: list.map(x => ({ date: x.date, day: DAY_NAMES[dow(x.date)], name: x.name })) }])}>⬇ Excel {year}</button>
           </div>
         </div>
-        <div className="yr">
-          {MONTHS.map((mn, m) => {
+        <div className="mnav">
+          <button className="b-ln" onClick={() => go(-1)} aria-label="Previous month">‹</button>
+          <b>{MONTHS[cur.m]} {cur.y}</b>
+          <button className="b-ln" onClick={() => go(1)} aria-label="Next month">›</button>
+        </div>
+        <div className="yr one">
+          {[MONTHS[cur.m]].map(mn => {
+            const m = cur.m;
             const first = new Date(Date.UTC(year, m, 1)).getUTCDay();
             const n = new Date(Date.UTC(year, m + 1, 0)).getUTCDate();
             const mh = list.filter(x => +x.date.slice(5, 7) === m + 1);
             return (
               <div className="ym" key={mn}>
-                <h4>{mn}</h4>
-                <div className="grid7">
+                                <div className="grid7">
                   {DAY_NAMES.map(x => <u key={x}>{x.slice(0, 2)}</u>)}
                   {Array.from({ length: first }, (_, i) => <span key={'e' + i} />)}
                   {Array.from({ length: n }, (_, i) => {

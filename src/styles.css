@@ -333,3 +333,13 @@ table.fixed td, table.fixed th { overflow: hidden; text-overflow: ellipsis; }
 .yd.sel { outline: 2px solid var(--pr); outline-offset: -2px; }
 .ym-l { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bd); font-size: 12px; min-height: 18px; }
 .ym-l b { color: var(--rd); display: inline-block; min-width: 20px; }
+
+.mnav { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 4px 0 12px; }
+.mnav b { font-size: 20px; min-width: 190px; text-align: center; color: var(--pr); }
+.mnav button { width: 40px; height: 40px; font-size: 22px; line-height: 1; padding: 0; }
+.yr.one { display: block; max-width: 620px; }
+.yr.one .ym { padding: 16px 18px; }
+.yr.one .ym .grid7 { gap: 6px; }
+.yr.one .ym .grid7 > u { font-size: 13px; padding-bottom: 6px; }
+.yr.one .yd { padding: 14px 0; font-size: 15px; border-radius: 8px; }
+.yr.one .ym-l { font-size: 14px; margin-top: 14px; padding-top: 12px; }

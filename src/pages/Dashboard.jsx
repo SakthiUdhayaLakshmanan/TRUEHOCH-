@@ -53,8 +53,8 @@ export default function Dashboard() {
         {bal.loading ? <Loading /> : types.length === 0 ? (
           <div className="card"><Empty>{isHR ? <>No leave types yet. <Link to="/admin/leave-types">Set up leave types</Link> to get started.</> : 'HR has not set up leave types yet.'}</Empty></div>
         ) : (
-          <div className="cards">
-            {types.map(t => <BalanceCard key={t.id} type={t} b={(bal.data || []).find(b => b.leave_type_id === t.id)} />)}
+          <div className="cards mini">
+            {types.map(t => <BalanceCard compact key={t.id} type={t} b={(bal.data || []).find(b => b.leave_type_id === t.id)} />)}
           </div>
         )}
       </div>}
@@ -95,7 +95,7 @@ export default function Dashboard() {
         </div>
 
         <div>
-          {!isHR && <AttendanceWidget />}
+          {!isHR && <AttendanceWidget compact />}
           <div className="card sec">
             <h3><PartyPopper size={16} className="i" /> Upcoming holidays</h3>
             {upcoming.length ? upcoming.map(h => (

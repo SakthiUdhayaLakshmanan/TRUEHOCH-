@@ -81,8 +81,14 @@ export function Stat({ icon, color = '#0b5ea8', value, label, sub }) {
   );
 }
 
-export function BalanceCard({ type, b }) {
+export function BalanceCard({ type, b, compact }) {
   const avail = b ? num(b.balance - b.pending) : 0;
+  if (compact) return (
+    <div className="card bal bal-mini" style={{ '--c': type.color }}>
+      <span className="bal-mini-n">{type.name}</span>
+      <b className={avail < 0 && !type.unlimited ? 'neg' : ''}>{type.unlimited ? '∞' : avail}</b>
+    </div>
+  );
   return (
     <div className="card bal" style={{ '--c': type.color }}>
       <div className="bal-h"><span>{type.name}</span><span className="tag" style={{ '--c': type.color }}>{type.code}</span></div>

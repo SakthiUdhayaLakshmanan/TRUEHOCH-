@@ -6,7 +6,7 @@ import { fmtHours, fmtTime, hoursBetween, todayISO, TZ } from '../lib/util';
 import { useLoad } from './ui';
 import { Timer } from 'lucide-react';
 
-export default function AttendanceWidget({ onChange }) {
+export default function AttendanceWidget({ onChange, compact }) {
   const { me, toast } = useApp();
   const today = todayISO();
   const [now, setNow] = useState(new Date());
@@ -26,6 +26,16 @@ export default function AttendanceWidget({ onChange }) {
   }
 
   const worked = a?.check_in ? hoursBetween(a.check_in, a.check_out || now.toISOString()) : null;
+  const btn = !a?.check_in
+    ? <button className="b-gr" disabled={busy || rec.loading} onClick={() => act('check_in')}>Check in</button>
+    : <button className="b-pr" disabled={busy} onClick={() => act('check_out')}>{a.check_out ? 'Update check-out' : 'Check out'}</button>;
+  if (compact) return (
+    <div className="card sec att-mini">
+      <div className="att-mini-t"><Timer size={16} className="i" /> <b>{now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: TZ })}</b> <Link to="/attendance" className="sm">My log →</Link></div>
+      <div className="sm">In <b>{fmtTime(a?.check_in)}</b> · Out <b>{fmtTime(a?.check_out)}</b>{worked != null && <> · <b>{fmtHours(worked)}</b></>}</div>
+      {btn}
+    </div>
+  );
   return (
     <div className="card sec">
       <div className="sec-h"><h3><Timer size={16} className="i" /> Attendance</h3><Link to="/attendance" className="sm">My log →</Link></div>

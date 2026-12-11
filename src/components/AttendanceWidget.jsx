@@ -4,6 +4,7 @@ import { useApp } from '../AppContext';
 import { supabase, must, rpc } from '../lib/supabase';
 import { fmtHours, fmtTime, hoursBetween, todayISO, TZ } from '../lib/util';
 import { useLoad } from './ui';
+import { Timer } from 'lucide-react';
 
 export default function AttendanceWidget({ onChange }) {
   const { me, toast } = useApp();
@@ -27,7 +28,7 @@ export default function AttendanceWidget({ onChange }) {
   const worked = a?.check_in ? hoursBetween(a.check_in, a.check_out || now.toISOString()) : null;
   return (
     <div className="card sec">
-      <div className="sec-h"><h3>⏱️ Attendance</h3><Link to="/attendance" className="sm">My log →</Link></div>
+      <div className="sec-h"><h3><Timer size={16} className="i" /> Attendance</h3><Link to="/attendance" className="sm">My log →</Link></div>
       <div className="clock">{now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: TZ })}</div>
       <div className="row sm" style={{ margin: '6px 0 12px' }}>
         <span>In: <b>{fmtTime(a?.check_in)}</b></span>

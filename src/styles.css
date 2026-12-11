@@ -319,3 +319,17 @@ table.fixed td, table.fixed th { overflow: hidden; text-overflow: ellipsis; }
 .att-mini-t { display: flex; align-items: center; gap: 6px; font-size: 18px; }
 .att-mini-t .sm { margin-left: auto; font-size: 12px; font-weight: 400; }
 .att-mini button { width: 100%; padding: 7px 12px; }
+
+/* ---------- holiday year calendar ---------- */
+.yr { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; max-width: 1180px; margin: 6px auto 0; }
+.ym { border: 1px solid var(--bd); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; }
+.ym h4 { margin: 0 0 8px; text-align: center; color: var(--pr); font-size: 15px; }
+.ym .grid7 { gap: 2px; }
+.yd { padding: 5px 0; border: 0; border-radius: 6px; background: none; color: var(--tx); font-size: 12px; text-align: center; cursor: pointer; font-variant-numeric: tabular-nums; }
+.yd:hover { background: var(--hd); }
+.yd.off { background: #dc262618; color: var(--rd); }
+.yd.h { background: var(--rd); color: #fff; font-weight: 700; }
+.yd.today { outline: 2px solid var(--gr); outline-offset: -2px; }
+.yd.sel { outline: 2px solid var(--pr); outline-offset: -2px; }
+.ym-l { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--bd); font-size: 12px; min-height: 18px; }
+.ym-l b { color: var(--rd); display: inline-block; min-width: 20px; }

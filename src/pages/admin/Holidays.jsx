@@ -2,18 +2,16 @@ import { useState } from 'react';
 import { useApp } from '../../AppContext';
 import { supabase } from '../../lib/supabase';
 import { downloadExcel, readSheet } from '../../lib/excel';
-import { Empty, MonthGrid, useMonth } from '../../components/ui';
-import { DAY_NAMES, dow, fmt, fyLabel, fyOptions, fyRange, currentFY, todayISO } from '../../lib/util';
+import { Empty } from '../../components/ui';
+import { DAY_NAMES, dow, fmt, todayISO } from '../../lib/util';
 
 export default function Holidays() {
   const { holidays, weeklyOff, reload, toast } = useApp();
-  const [fy, setFy] = useState(currentFY());
+  const [year, setYear] = useState(+todayISO().slice(0, 4));
   const [d, setD] = useState('');
   const [n, setN] = useState('');
-  const [a, b] = fyRange(fy);
-  const [ym, nav] = useMonth();
   const hmap = new Map(holidays.map(x => [x.date, x.name]));
-  const list = holidays.filter(h => h.date >= a && h.date <= b);
+  const list = holidays.filter(x => x.date.startsWith(String(year)));
 
   async function add(e) {
     e.preventDefault();
@@ -49,56 +47,79 @@ export default function Holidays() {
     e.target.value = '';
   }
 
+  const years = [-1, 0, 1, 2, 3].map(o => +todayISO().slice(0, 4) + o);
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const iso = (m, day) => `${year}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
   return (
-    <div className="two">
-      <div className="card">
+    <>
+      <div className="card sec">
         <div className="sec-h">
-          <h3>Holiday list</h3>
+          <h3>Holiday calendar {year}</h3>
           <div className="row">
-            <select value={fy} onChange={e => setFy(+e.target.value)} style={{ width: 'auto' }}>{fyOptions().map(y => <option key={y} value={y}>FY {fyLabel(y)}</option>)}</select>
-            <button className="b-ln b-sm" onClick={() => downloadExcel(`Holidays-FY${fyLabel(fy)}`, [{ name: 'Holidays', rows: list.map(h => ({ date: h.date, day: DAY_NAMES[dow(h.date)], name: h.name })) }])}>⬇ Excel</button>
+            <button className="b-ln b-sm" onClick={() => setYear(year - 1)} aria-label="Previous year">‹</button>
+            <select value={year} onChange={e => setYear(+e.target.value)} style={{ width: 'auto' }}>{years.map(y => <option key={y} value={y}>{y}</option>)}</select>
+            <button className="b-ln b-sm" onClick={() => setYear(year + 1)} aria-label="Next year">›</button>
+            <button className="b-ln b-sm" onClick={() => downloadExcel(`Holidays-${year}`, [{ name: 'Holidays', rows: list.map(x => ({ date: x.date, day: DAY_NAMES[dow(x.date)], name: x.name })) }])}>⬇ Excel</button>
           </div>
         </div>
-        <div className="tw"><table>
-          <thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th></th></tr></thead>
-          <tbody>
-            {list.map(h => (
-              <tr key={h.date} style={h.date < todayISO() ? { opacity: .6 } : null}>
-                <td>{fmt(h.date)}</td><td>{DAY_NAMES[dow(h.date)]}{weeklyOff.includes(dow(h.date)) && <span className="sm"> (weekly off)</span>}</td><td><b>{h.name}</b></td>
-                <td><button className="b-ln b-sm" onClick={() => del(h)}>Remove</button></td>
-              </tr>
-            ))}
-            {!list.length && <tr><td colSpan={4}><Empty>No holidays in FY {fyLabel(fy)}</Empty></td></tr>}
-          </tbody>
-        </table></div>
-        <div className="tfoot">{list.length} holiday(s)</div>
-      </div>
-      <div>
-        <div className="card sec">
-          <MonthGrid year={ym.y} month={ym.m} onNav={nav} compact renderDay={k => {
-            const name = hmap.get(k), off = weeklyOff.includes(dow(k));
-            return {
-              cls: [name || off ? 'off' : '', d === k ? 'sel' : '', k === todayISO() ? 'today' : ''].join(' '),
-              title: name || (off ? 'Weekly off' : 'Click to add a holiday'),
-              onClick: () => { setD(k); setN(name || ''); },
-              body: name ? <div className="sm">{name}</div> : null,
-            };
-          }} />
-          <div className="legend"><span><i style={{ background: '#dc262640' }} />Holiday / weekly off</span><span>Click a date to add or edit</span></div>
+        <div className="yr">
+          {MONTHS.map((mn, m) => {
+            const first = new Date(Date.UTC(year, m, 1)).getUTCDay();
+            const n = new Date(Date.UTC(year, m + 1, 0)).getUTCDate();
+            const mh = list.filter(x => +x.date.slice(5, 7) === m + 1);
+            return (
+              <div className="ym" key={mn}>
+                <h4>{mn}</h4>
+                <div className="grid7">
+                  {DAY_NAMES.map(x => <u key={x}>{x.slice(0, 2)}</u>)}
+                  {Array.from({ length: first }, (_, i) => <span key={'e' + i} />)}
+                  {Array.from({ length: n }, (_, i) => {
+                    const k = iso(m, i + 1), name = hmap.get(k), off = weeklyOff.includes(dow(k));
+                    return <button type="button" key={k} className={'yd ' + [name ? 'h' : off ? 'off' : '', d === k ? 'sel' : '', k === todayISO() ? 'today' : ''].join(' ')}
+                      title={name || (off ? 'Weekly off' : 'Click to add a holiday')} onClick={() => { setD(k); setN(name || ''); }}>{i + 1}</button>;
+                  })}
+                </div>
+                <div className="ym-l">{mh.length ? mh.map(x => <div key={x.date}><b>{+x.date.slice(8)}</b> {x.name}</div>) : <span className="sm">No holidays</span>}</div>
+              </div>
+            );
+          })}
         </div>
-        <form className="card sec" onSubmit={add}>
-          <h3>Add holiday</h3>
-          <div className="field"><label>Date</label><input type="date" value={d} onChange={e => setD(e.target.value)} /></div>
-          <div className="field"><label>Holiday name</label><input value={n} onChange={e => setN(e.target.value)} placeholder="e.g. Pongal" /></div>
-          <button className="b-gr">Add holiday</button>
-          <p className="sm">Holidays and weekly offs ({weeklyOff.map(x => DAY_NAMES[x]).join(' & ')}) are not counted when employees apply for leave. Changing holidays does not recalculate requests that were already submitted.</p>
-        </form>
-        <div className="card sec">
-          <h3>Import holiday list</h3>
-          <p className="sm">Upload an Excel/CSV with columns <b>date</b> and <b>name</b>.</p>
-          <input type="file" accept=".xlsx,.xls,.csv" onChange={importFile} />
+        <div className="legend"><span><i style={{ background: '#dc2626' }} />Holiday</span><span><i style={{ background: '#dc262640' }} />Weekly off</span><span>Click a date to add or edit a holiday</span></div>
+      </div>
+
+      <div className="two">
+        <div className="card">
+          <div className="sec-h"><h3>Holiday list · {year}</h3></div>
+          <div className="tw"><table>
+            <thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th></th></tr></thead>
+            <tbody>
+              {list.map(x => (
+                <tr key={x.date} style={x.date < todayISO() ? { opacity: .6 } : null}>
+                  <td>{fmt(x.date)}</td><td>{DAY_NAMES[dow(x.date)]}{weeklyOff.includes(dow(x.date)) && <span className="sm"> (weekly off)</span>}</td><td><b>{x.name}</b></td>
+                  <td><button className="b-ln b-sm" onClick={() => del(x)}>Remove</button></td>
+                </tr>
+              ))}
+              {!list.length && <tr><td colSpan={4}><Empty>No holidays in {year}. Upload a file or add one.</Empty></td></tr>}
+            </tbody>
+          </table></div>
+          <div className="tfoot">{list.length} holiday(s)</div>
+        </div>
+        <div>
+          <form className="card sec" onSubmit={add}>
+            <h3>Add holiday</h3>
+            <div className="field"><label>Date</label><input type="date" value={d} onChange={e => setD(e.target.value)} /></div>
+            <div className="field"><label>Holiday name</label><input value={n} onChange={e => setN(e.target.value)} placeholder="e.g. Pongal" /></div>
+            <button className="b-gr">Save holiday</button>
+            <p className="sm">Holidays and weekly offs ({weeklyOff.map(x => DAY_NAMES[x]).join(' & ')}) are not counted when employees apply for leave. Changing holidays does not recalculate requests that were already submitted.</p>
+          </form>
+          <div className="card sec">
+            <h3>Upload holiday list</h3>
+            <p className="sm">Upload an Excel/CSV with columns <b>date</b> and <b>name</b>. You can still add or edit single holidays above afterwards.</p>
+            <input type="file" accept=".xlsx,.xls,.csv" onChange={importFile} />
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

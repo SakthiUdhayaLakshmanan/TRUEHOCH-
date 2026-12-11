@@ -5,7 +5,7 @@ import { fetchBalances, fetchCalendar } from '../lib/data';
 import { BalanceCard, Chip, Empty, Loading, Person, Stat, TypeTag, useLoad } from '../components/ui';
 import { currentFY, fmt, fmtDay, fmtLong, fyLabel, isPending, num, todayISO, toDate } from '../lib/util';
 import AttendanceWidget from '../components/AttendanceWidget';
-import { FilePen, CheckCircle2, Users, Hourglass, TreePalm, PartyPopper, Cake } from 'lucide-react';
+import { Users, Hourglass, TreePalm, PartyPopper, Cake } from 'lucide-react';
 
 export default function Dashboard() {
   const { me, types, typeById, holidays, people, byId, isHR, isManager, settings } = useApp();
@@ -37,10 +37,6 @@ export default function Dashboard() {
           <h2>{hello}, {me.full_name.split(' ')[0]}!</h2>
           <p>{toDate(today).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} · {settings.company_name}</p>
         </div>
-        <div className="row">
-          <Link to="/apply"><button className="b-ln" style={{ background: '#fff' }}><FilePen size={16} className="i" /> Apply Leave</button></Link>
-          {(isHR || isManager) && <Link to="/approvals"><button className="b-am"><CheckCircle2 size={16} className="i" /> Approvals {pend.data ? `(${pend.data})` : ''}</button></Link>}
-        </div>
       </div>
 
       {isHR && (
@@ -52,7 +48,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="sec">
+      {!isHR && <div className="sec">
         <div className="sec-h"><h3>My leave balance · FY {fyLabel(fy)}</h3><Link to="/leave" className="sm">View details →</Link></div>
         {bal.loading ? <Loading /> : types.length === 0 ? (
           <div className="card"><Empty>{isHR ? <>No leave types yet. <Link to="/admin/leave-types">Set up leave types</Link> to get started.</> : 'HR has not set up leave types yet.'}</Empty></div>
@@ -61,7 +57,7 @@ export default function Dashboard() {
             {types.map(t => <BalanceCard key={t.id} type={t} b={(bal.data || []).find(b => b.leave_type_id === t.id)} />)}
           </div>
         )}
-      </div>
+      </div>}
 
       <div className="two">
         <div>
@@ -80,7 +76,7 @@ export default function Dashboard() {
             ) : <Empty>Everyone is available today</Empty>}
           </div>
 
-          <div className="card sec">
+          {!isHR && <div className="card sec">
             <div className="sec-h"><h3>My recent requests</h3><Link to="/leave" className="sm">All requests →</Link></div>
             {mine.loading ? <Loading /> : (mine.data || []).length ? (
               <div className="tw"><table><tbody>
@@ -95,11 +91,11 @@ export default function Dashboard() {
               </tbody></table></div>
             ) : <Empty>No leave requests yet. <Link to="/apply">Apply for leave</Link></Empty>}
             {(mine.data || []).some(r => isPending(r.status)) && <div className="sm" style={{ marginTop: 8 }}>Pending requests are waiting for {byId[me.manager_id]?.full_name || 'HR'}.</div>}
-          </div>
+          </div>}
         </div>
 
         <div>
-          <AttendanceWidget />
+          {!isHR && <AttendanceWidget />}
           <div className="card sec">
             <h3><PartyPopper size={16} className="i" /> Upcoming holidays</h3>
             {upcoming.length ? upcoming.map(h => (

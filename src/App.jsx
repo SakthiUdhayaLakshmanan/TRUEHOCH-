@@ -31,29 +31,10 @@ const TITLES = {
   '/admin/settings': 'Settings',
 };
 
-function usePendingCount() {
-  const { me, isHR, isManager } = useApp();
-  const [n, setN] = useState(0);
-  const loc = useLocation();
-  useEffect(() => {
-    if (!me || (!isHR && !isManager)) return;
-    let alive = true;
-    (async () => {
-      const q = t => supabase.from(t).select('id,employee_id,status').in('status', ['pending_manager', 'pending_hr']).neq('employee_id', me.id);
-      const [a, b] = await Promise.all([q('leave_requests'), q('comp_off_requests')]);
-      if (!alive) return;
-      setN([...(a.data || []), ...(b.data || [])].length);
-    })();
-    return () => { alive = false; };
-  }, [me, isHR, isManager, loc.pathname]);
-  return n;
-}
-
 function Shell() {
   const { me, isHR, isManager } = useApp();
   const [open, setOpen] = useState(false);
   const loc = useLocation();
-  const pending = usePendingCount();
   useEffect(() => setOpen(false), [loc.pathname]);
   const title = TITLES[loc.pathname] || (loc.pathname.startsWith('/directory/') ? 'Employee Profile' : '');
   const L = (to, ico, label, badge) => (
@@ -65,14 +46,14 @@ function Shell() {
       <nav className={`side ${open ? 'open' : ''}`}>
         <div className="side-brand"><img className="logo-l" src="/logo.webp" alt="TRUEHOCH Technologies" /><img className="logo-d" src="/logo-dark.webp" alt="" aria-hidden="true" /><small>HR Portal</small></div>
         {L('/', <Home size={18} />, 'Dashboard')}
-        {L('/apply', <FilePen size={18} />, 'Apply Leave')}
-        {L('/leave', <FolderOpen size={18} />, 'My Leave')}
-        {L('/comp-off', <Repeat size={18} />, 'Comp-Off')}
-        {L('/attendance', <Timer size={18} />, 'Attendance')}
+        {!isHR && L('/apply', <FilePen size={18} />, 'Apply Leave')}
+        {!isHR && L('/leave', <FolderOpen size={18} />, 'My Leave')}
+        {!isHR && L('/comp-off', <Repeat size={18} />, 'Comp-Off')}
+        {!isHR && L('/attendance', <Timer size={18} />, 'Attendance')}
         {L('/calendar', <CalendarDays size={18} />, 'Leave Calendar')}
         {L('/directory', <Users size={18} />, 'Directory')}
         {(isHR || isManager) && <div className="grp">Manage</div>}
-        {(isHR || isManager) && L('/approvals', <CheckCircle2 size={18} />, 'Approvals', pending)}
+        {(isHR || isManager) && L('/approvals', <CheckCircle2 size={18} />, 'Approvals')}
         {(isHR || isManager) && L('/reports', <BarChart3 size={18} />, 'Reports')}
         {isHR && <div className="grp">HR Admin</div>}
         {isHR && L('/admin/employees', <UserCog size={18} />, 'Employees')}

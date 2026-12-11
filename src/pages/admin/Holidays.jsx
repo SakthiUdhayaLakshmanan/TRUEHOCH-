@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../../AppContext';
 import { supabase } from '../../lib/supabase';
 import { downloadExcel, readSheet } from '../../lib/excel';
-import { Empty } from '../../components/ui';
+import { Empty, MonthGrid, useMonth } from '../../components/ui';
 import { DAY_NAMES, dow, fmt, fyLabel, fyOptions, fyRange, currentFY, todayISO } from '../../lib/util';
 
 export default function Holidays() {
@@ -11,6 +11,8 @@ export default function Holidays() {
   const [d, setD] = useState('');
   const [n, setN] = useState('');
   const [a, b] = fyRange(fy);
+  const [ym, nav] = useMonth();
+  const hmap = new Map(holidays.map(x => [x.date, x.name]));
   const list = holidays.filter(h => h.date >= a && h.date <= b);
 
   async function add(e) {
@@ -72,6 +74,18 @@ export default function Holidays() {
         <div className="tfoot">{list.length} holiday(s)</div>
       </div>
       <div>
+        <div className="card sec">
+          <MonthGrid year={ym.y} month={ym.m} onNav={nav} compact renderDay={k => {
+            const name = hmap.get(k), off = weeklyOff.includes(dow(k));
+            return {
+              cls: [name || off ? 'off' : '', d === k ? 'sel' : '', k === todayISO() ? 'today' : ''].join(' '),
+              title: name || (off ? 'Weekly off' : 'Click to add a holiday'),
+              onClick: () => { setD(k); setN(name || ''); },
+              body: name ? <div className="sm">{name}</div> : null,
+            };
+          }} />
+          <div className="legend"><span><i style={{ background: '#dc262640' }} />Holiday / weekly off</span><span>Click a date to add or edit</span></div>
+        </div>
         <form className="card sec" onSubmit={add}>
           <h3>Add holiday</h3>
           <div className="field"><label>Date</label><input type="date" value={d} onChange={e => setD(e.target.value)} /></div>
